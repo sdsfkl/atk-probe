@@ -1,0 +1,30 @@
+name: probe
+
+on:
+  workflow_dispatch:
+
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - name: probe
+        run: |
+          python3 - <<'PY'
+          import socket, ssl, time
+          for host, path in [("game.yflnas.cn","/yfl/v1/launcher/bootstrap"),
+                             ("tiandao.yflnas.cn","/rf4/passwd/questions")]:
+              t0=time.time()
+              try:
+                  ctx=ssl.create_default_context(); ctx.check_hostname=False; ctx.verify_mode=ssl.CERT_NONE
+                  s=ctx.wrap_socket(socket.create_connection(("34.92.105.115",443),timeout=15),server_hostname=host)
+                  s.sendall(("GET "+path+" HTTP/1.1\r\nHost: "+host+"\r\nConnection: close\r\n\r\n").encode())
+                  buf=b""
+                  while True:
+                      d=s.recv(8192)
+                      if not d: break
+                      buf+=d
+                  s.close()
+                  print(host, "%.0fms"%((time.time()-t0)*1000), buf.split(b"\r\n")[0].decode("latin-1"), len(buf), "bytes")
+              except Exception as e:
+                  print(host, "ERR", type(e).__name__, str(e)[:80])
+          PY
